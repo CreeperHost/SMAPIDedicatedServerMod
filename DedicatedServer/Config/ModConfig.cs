@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Globalization;
 
 namespace DedicatedServer.Config
 {
@@ -61,5 +62,31 @@ namespace DedicatedServer.Config
         // "owned" to allow farmhands to move buildings that they purchased.
         // "on" to allow moving all buildings.
         public string MoveBuildPermission { get; set; } = "off";
+
+        // Stardew uses 24:xx and 25:xx after midnight. Keep the config in local clock time.
+        internal const string DefaultBedtime = "01:30";
+        private string hostBedtime = DefaultBedtime;
+        public string HostBedtime
+        {
+            get => hostBedtime;
+            set
+            {
+                hostBedtime = value;
+                Bedtime = ParseBedtime(value);
+            }
+        }
+        internal int Bedtime { get; private set; } = ParseBedtime(DefaultBedtime);
+
+        internal static int ParseBedtime(string value)
+        {
+            if (!TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
+                || time.Minute % 10 != 0 || time.Hour is >= 2 and < 6)
+                return -1;
+            return (time.Hour < 2 ? time.Hour + 24 : time.Hour) * 100 + time.Minute;
+        }
+
+        public string DefaultGroup { get; set; } = "Guest";
+        public PermissionGroup[] PermissionGroups { get; set; } = PermissionGroup.Defaults();
+        public PlayerGroup[] PlayerGroups { get; set; } = Array.Empty<PlayerGroup>();
     }
 }

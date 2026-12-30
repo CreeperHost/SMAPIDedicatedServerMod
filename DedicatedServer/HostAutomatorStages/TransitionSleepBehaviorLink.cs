@@ -1,6 +1,5 @@
 using StardewValley;
 using StardewValley.Locations;
-using StardewValley.Menus;
 using System;
 
 namespace DedicatedServer.HostAutomatorStages
@@ -13,9 +12,7 @@ namespace DedicatedServer.HostAutomatorStages
 
         public override void Process(BehaviorState state)
         {
-            bool shouldSleep = Utils.Sleeping.ShouldSleep(state.GetNumOtherPlayers());
-            bool isSleeping = Utils.Sleeping.IsSleeping();
-            if (shouldSleep && !isSleeping)
+            if (state.ShouldSleep())
             {
                 if (state.HasBetweenTransitionSleepWaitTicks())
                     state.DecrementBetweenTransitionSleepWaitTicks();
@@ -38,20 +35,6 @@ namespace DedicatedServer.HostAutomatorStages
                     var entry = farmHouse.getEntryLocation();
                     Game1.warpFarmer(farmHouse.NameOrUniqueName, entry.X, entry.Y, 2);
                     state.WarpToSleep();
-                }
-            }
-            else if (!shouldSleep && isSleeping)
-            {
-                if (state.HasBetweenTransitionSleepWaitTicks())
-                    state.DecrementBetweenTransitionSleepWaitTicks();
-                else if (Game1.activeClickableMenu is ReadyCheckDialog dialog && dialog.isCancelable())
-                {
-                    dialog.closeDialog(Game1.player);
-                    Game1.netReady.SetLocalReady("sleep", false);
-                    Game1.player.isInBed.Value = false;
-                    Game1.player.sleptInTemporaryBed.Value = false;
-                    Game1.player.timeWentToBed.Value = 0;
-                    state.CancelSleep();
                 }
             }
             else

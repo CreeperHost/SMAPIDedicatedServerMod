@@ -1,12 +1,4 @@
 using StardewValley;
-using StardewValley.Locations;
-using StardewValley.Menus;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace DedicatedServer.HostAutomatorStages
 {
@@ -18,41 +10,16 @@ namespace DedicatedServer.HostAutomatorStages
 
         public override void Process(BehaviorState state)
         {
-            if (Utils.Festivals.ShouldLeave(state.GetNumOtherPlayers()) && !Utils.Festivals.IsWaitingToLeave())
+            if (Game1.CurrentEvent is { isFestival: true } festival && Utils.Festivals.ShouldLeave(state.GetNumOtherPlayers()))
             {
-                if (state.HasBetweenTransitionFestivalEndWaitTicks())
-                {
-                    state.DecrementBetweenTransitionFestivalEndWaitTicks();
-                } else
-                {
-                    Game1.netReady.SetLocalReady("festivalEnd", ready: true);
-                    Game1.activeClickableMenu = new ReadyCheckDialog("festivalEnd", allowCancel: true, delegate (Farmer who)
-                    {
-                        Game1.currentLocation.currentEvent.forceEndFestival(who);
-                        state.DisableFestivalChatBox();
-                    });
-                    state.WaitForFestivalEnd();
-                }
-            } else if (!Utils.Festivals.ShouldLeave(state.GetNumOtherPlayers()) && Utils.Festivals.IsWaitingToLeave())
-            {
-                if (state.HasBetweenTransitionFestivalEndWaitTicks())
-                {
-                    state.DecrementBetweenTransitionFestivalEndWaitTicks();
-                } else
-                {
-                    if (Game1.activeClickableMenu is ReadyCheckDialog rcd && rcd.isCancelable())
-                    {
-                        rcd.closeDialog(Game1.player);
-                        Game1.netReady.SetLocalReady("festivalEnd", false);
-                        state.StopWaitingForFestivalEnd();
-                    }
-                }
+                // With no farmhands the normal exit prompt would wait for a local player.
+                if (state.GetNumOtherPlayers() == 0)
+                    festival.forceEndFestival(Game1.player);
+                else
+                    festival.TryStartEndFestivalDialogue(Game1.player);
+                return;
             }
-            else
-            {
-                state.ClearBetweenTransitionFestivalEndWaitTicks();
-                processNext(state);
-            }
+            processNext(state);
         }
     }
 }

@@ -1,4 +1,5 @@
 using DedicatedServer.Chat;
+using DedicatedServer.Config;
 using StardewModdingAPI;
 using StardewValley;
 using System;
@@ -20,8 +21,17 @@ namespace DedicatedServer.HostAutomatorStages
         private bool checkedForParsnipSeeds = false;
         private bool exitedFarmhouse = false;
         private int betweenTransitionSleepWaitTicks = 0;
-        private int betweenTransitionFestivalAttendanceWaitTicks = 0;
-        private int betweenTransitionFestivalEndWaitTicks = 0;
+        public bool MorningPending { get; set; } = true;
+
+        // SMAPI can raise DayStarted while ShippingMenu is still waiting for the farmhands.
+        public static bool ChangingDay => Game1.newDay || Game1.newDaySync.hasInstance()
+            || Game1.showingEndOfNightStuff || Game1.farmEvent != null;
+
+        public static bool MustFinishTransition => ChangingDay || Game1.isFestival()
+            || Game1.CurrentEvent?.isWedding == true || Game1.weddingsToday.Count > 0;
+
+        public static bool ChangingLocation => Game1.isWarping || Game1.locationRequest != null
+            || Game1.fadeToBlack || Game1.globalFade;
         private int waitTicks = startOfDayWaitTicks;
         private int numFestivalStartVotes = 0;
         private int numFestivalStartVotesRequired = 0;
@@ -29,11 +39,16 @@ namespace DedicatedServer.HostAutomatorStages
         private IMonitor monitor;
         private FestivalChatBox festivalChatBox;
 
-        public BehaviorState(IMonitor monitor, EventDrivenChatBox chatBox)
+        private readonly ModConfig config;
+
+        public BehaviorState(IMonitor monitor, EventDrivenChatBox chatBox, ModConfig config)
         {
             this.monitor = monitor;
+            this.config = config;
             festivalChatBox = new FestivalChatBox(chatBox, otherPlayers);
         }
+
+        public bool ShouldSleep() => Utils.Sleeping.ShouldSleep(GetNumOtherPlayers(), config.Bedtime, MorningPending);
 
         public bool HasBetweenEventsWaitTicks()
         {
@@ -129,48 +144,6 @@ namespace DedicatedServer.HostAutomatorStages
             betweenTransitionSleepWaitTicks = 0;
         }
 
-        public bool HasBetweenTransitionFestivalAttendanceWaitTicks()
-        {
-            return betweenTransitionFestivalAttendanceWaitTicks > 0;
-        }
-        public void DecrementBetweenTransitionFestivalAttendanceWaitTicks()
-        {
-            betweenTransitionFestivalAttendanceWaitTicks--;
-        }
-        public void WaitForFestivalAttendance()
-        {
-            betweenTransitionFestivalAttendanceWaitTicks = (int)(60 * 0.2);
-        }
-        public void StopWaitingForFestivalAttendance()
-        {
-            betweenTransitionFestivalAttendanceWaitTicks = (int)(60 * 0.2);
-        }
-        public void ClearBetweenTransitionFestivalAttendanceWaitTicks()
-        {
-            betweenTransitionFestivalAttendanceWaitTicks = 0;
-        }
-
-        public bool HasBetweenTransitionFestivalEndWaitTicks()
-        {
-            return betweenTransitionFestivalEndWaitTicks > 0;
-        }
-        public void DecrementBetweenTransitionFestivalEndWaitTicks()
-        {
-            betweenTransitionFestivalEndWaitTicks--;
-        }
-        public void WaitForFestivalEnd()
-        {
-            betweenTransitionFestivalEndWaitTicks = (int)(60 * 0.2);
-        }
-        public void StopWaitingForFestivalEnd()
-        {
-            betweenTransitionFestivalEndWaitTicks = (int)(60 * 0.2);
-        }
-        public void ClearBetweenTransitionFestivalEndWaitTicks()
-        {
-            betweenTransitionFestivalEndWaitTicks = 0;
-        }
-
         public bool HasWaitTicks()
         {
             return waitTicks > 0;
@@ -260,8 +233,7 @@ namespace DedicatedServer.HostAutomatorStages
             checkedForParsnipSeeds = false;
             exitedFarmhouse = false;
             betweenTransitionSleepWaitTicks = 0;
-            betweenTransitionFestivalAttendanceWaitTicks = 0;
-            betweenTransitionFestivalEndWaitTicks = 0;
+            MorningPending = true;
             waitTicks = startOfDayWaitTicks;
             numFestivalStartVotes = 0;
             numFestivalStartVotesRequired = otherPlayers.Count;

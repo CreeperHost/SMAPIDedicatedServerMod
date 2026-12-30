@@ -1,30 +1,45 @@
 using StardewValley;
-using StardewValley.Locations;
-using StardewValley.Menus;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace DedicatedServer.HostAutomatorStages
 {
     internal class ProcessFestivalChatBoxBehaviorLink : BehaviorLink
     {
+        private Event festival;
+
         public ProcessFestivalChatBoxBehaviorLink(BehaviorLink next = null) : base(next)
         {
         }
 
         public override void Process(BehaviorState state)
         {
+            if (Game1.CurrentEvent is not { isFestival: true } current)
+            {
+                if (festival != null)
+                {
+                    state.DisableFestivalChatBox();
+                    festival = null;
+                }
+                processNext(state);
+                return;
+            }
+
+            // Start collecting votes only once the event actually exists, once per festival.
+            if (festival != current)
+            {
+                state.DisableFestivalChatBox();
+                festival = current;
+                if (!current.isSpecificFestival("fall27") && !current.isSpecificFestival("winter25"))
+                    state.EnableFestivalChatBox();
+            }
+
             Tuple<int, int> voteCounts = state.UpdateFestivalStartVotes();
             if (voteCounts != null)
             {
-                if (voteCounts.Item1 == voteCounts.Item2)
+                if (voteCounts.Item1 > 0 && voteCounts.Item1 == voteCounts.Item2)
                 {
                     // Start the festival
-                    state.SendChatMessage($"{voteCounts.Item1} / {voteCounts.Item2} votes casted. Starting the festival event...");
+                    state.SendChatMessage($"{voteCounts.Item1} / {voteCounts.Item2} votes cast. Starting the festival event...");
                     if (Game1.currentSeason == "summer" && Game1.dayOfMonth == 11 && Game1.player.team.luauIngredients.Count > 0)
                     {
                         // If it's the Luau and the pot isn't empty, add a duplicate of someone else's item to the pot. It (mostly) doesn't matter
@@ -37,16 +52,13 @@ namespace DedicatedServer.HostAutomatorStages
                         // anyways. So just duplicate the first element with Item.getOne().
                         Game1.player.team.luauIngredients.Add(Game1.player.team.luauIngredients[0].getOne());
                     }
-                    Game1.CurrentEvent.answerDialogueQuestion(null, "yes");
+                    current.answerDialogueQuestion(null, "yes");
                     state.DisableFestivalChatBox();
                 }
                 else
                 {
-                    state.SendChatMessage($"{voteCounts.Item1} / {voteCounts.Item2} votes casted.");
+                    state.SendChatMessage($"{voteCounts.Item1} / {voteCounts.Item2} votes cast.");
                 }
-            } else
-            {
-                processNext(state);
             }
         }
     }

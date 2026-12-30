@@ -45,7 +45,7 @@ namespace DedicatedServer
                 // Retry on the next refresh, without flooding the log while a filesystem issue persists.
                 if (!reportedError)
                 {
-                    reportError($"Could not update player list '{path}': {ex.Message}");
+                    reportError($"Could not update player list '{path}'. {ex.Message}");
                     reportedError = true;
                 }
                 return false;

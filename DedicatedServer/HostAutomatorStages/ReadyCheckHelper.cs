@@ -1,41 +1,20 @@
 using StardewValley;
-using StardewValley.Locations;
 using StardewValley.Menus;
-using System.Linq;
 
 namespace DedicatedServer.HostAutomatorStages
 {
     internal static class ReadyCheckHelper
     {
-        public static void RunMorningChores()
+        public static bool IsWaiting(string name)
         {
-            // Reading the host's mail unlocks progression events for the farmhands.
-            for (int i = 0; i < 10; i++)
-                Game1.getFarm().mailbox();
-
-            if (!Game1.player.eventsSeen.Contains("295672") && Game1.netWorldState.Value.MuseumPieces.Count() >= 60)
-                Game1.player.eventsSeen.Add("295672");
-
-            int targetLevel = Game1.getFarm().buildings
-                .Select(building => building.GetIndoors())
-                .OfType<Cabin>()
-                .Select(cabin => cabin.upgradeLevel)
-                .DefaultIfEmpty(0)
-                .Max();
-            if (targetLevel > Game1.player.HouseUpgradeLevel)
-            {
-                Game1.player.HouseUpgradeLevel = targetLevel;
-                Game1.player.performRenovation("FarmHouse");
-            }
+            return Game1.activeClickableMenu is ReadyCheckDialog dialog && dialog.checkName == name;
         }
 
-        // The local dialog identifies the ready check the host has joined. This follows
-        // the active game instance without caching a previous save's network state.
-        public static bool IsReady(string checkName, Farmer player)
+        public static bool OthersReady(string name, int numOtherPlayers)
         {
-            return player == Game1.player
-                && Game1.activeClickableMenu is ReadyCheckDialog dialog
-                && dialog.checkName == checkName;
+            // A finished check retains its counts until FarmerTeam.NewDay resets it.
+            return !Game1.netReady.IsReady(name)
+                && Game1.netReady.GetNumberReady(name) == numOtherPlayers + (IsWaiting(name) ? 1 : 0);
         }
     }
 }

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Compile the host loop against small, deterministic game doubles. No game install required. -->
+  <ItemGroup>
+    <Compile Include="../DedicatedServer/HostAutomatorStages/*.cs"
+             Exclude="../DedicatedServer/HostAutomatorStages/StartFarmStage.cs;../DedicatedServer/HostAutomatorStages/HostAutomatorStage.cs" />
+    <Compile Include="../DedicatedServer/Chat/*.cs" />
+    <Compile Include="../DedicatedServer/Config/*.cs" />
+    <Compile Include="../DedicatedServer/MessageCommands/*.cs" />
+    <Compile Include="../DedicatedServer/PlayerListFile.cs" />
+    <Compile Include="../DedicatedServer/Utils/Festivals.cs;../DedicatedServer/Utils/Sleeping.cs" />
+  </ItemGroup>
+</Project>

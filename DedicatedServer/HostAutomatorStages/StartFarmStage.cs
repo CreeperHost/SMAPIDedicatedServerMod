@@ -22,15 +22,13 @@ namespace DedicatedServer.HostAutomatorStages
         private readonly ModConfig config;
         private readonly CropSaver cropSaver;
         private AutomatedHost automatedHost;
-        private BuildCommandListener buildCommandListener;
-        private DemolishCommandListener demolishCommandListener;
-        private PauseCommandListener pauseCommandListener;
-        private ServerCommandListener serverCommandListener;
+        private readonly ServerCommands commands;
 
-        public StartFarmStage(IModHelper helper, IMonitor monitor, ModConfig config) : base(helper)
+        public StartFarmStage(IModHelper helper, IMonitor monitor, ModConfig config, ServerCommands commands) : base(helper)
         {
             this.monitor = monitor;
             this.config = config;
+            this.commands = commands;
             if (config.EnableCropSaver)
             {
                 cropSaver = new CropSaver(helper, monitor, config);
@@ -83,6 +81,11 @@ namespace DedicatedServer.HostAutomatorStages
 
         private void ValidateHostConfig()
         {
+            if (config.Bedtime < 0)
+            {
+                config.HostBedtime = ModConfig.DefaultBedtime;
+                monitor.Log("Invalid HostBedtime. Using 01:30. Use HH:mm in ten-minute steps from 06:00 through 01:50.", LogLevel.Warn);
+            }
             if (string.IsNullOrWhiteSpace(config.FarmName))
                 throw new ArgumentException("FarmName must not be empty.");
             if (Option(config.MushroomsOrBats) is not ("mushrooms" or "bats"))
@@ -162,6 +165,7 @@ namespace DedicatedServer.HostAutomatorStages
 
         private void OnDayStarted(object sender, DayStartedEventArgs e)
         {
+            commands.NewDay();
             // Also covers the first day of a newly created farm.
             StartAutomation();
             automatedHost?.OnDayStarted();
@@ -188,14 +192,7 @@ namespace DedicatedServer.HostAutomatorStages
 
             automatedHost = new AutomatedHost(helper, monitor, config, chatBox);
             automatedHost.Enable();
-            buildCommandListener = new BuildCommandListener(chatBox);
-            buildCommandListener.Enable();
-            demolishCommandListener = new DemolishCommandListener(chatBox);
-            demolishCommandListener.Enable();
-            pauseCommandListener = new PauseCommandListener(chatBox);
-            pauseCommandListener.Enable();
-            serverCommandListener = new ServerCommandListener(helper, config, chatBox);
-            serverCommandListener.Enable();
+            commands.Attach(chatBox);
             monitor.Log($"Host automation ready for '{Game1.player.farmName.Value}'.", LogLevel.Info);
         }
 
@@ -203,14 +200,7 @@ namespace DedicatedServer.HostAutomatorStages
         {
             automatedHost?.Disable();
             automatedHost = null;
-            buildCommandListener?.Disable();
-            buildCommandListener = null;
-            demolishCommandListener?.Disable();
-            demolishCommandListener = null;
-            pauseCommandListener?.Disable();
-            pauseCommandListener = null;
-            serverCommandListener?.Disable();
-            serverCommandListener = null;
+            commands.Detach();
         }
     }
 }

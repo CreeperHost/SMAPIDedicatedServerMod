@@ -26,12 +26,14 @@ namespace DedicatedServer.HostAutomatorStages
                 paused = false;
             }
 
-            if (state.GetNumOtherPlayers() == 0 && !Game1.isFestival() && !Game1.netWorldState.Value.IsPaused)
+            // The server won't accept a reconnect until the night, wedding or festival ends.
+            bool mustFinish = BehaviorState.MustFinishTransition;
+            if (state.GetNumOtherPlayers() == 0 && !mustFinish && !Game1.netWorldState.Value.IsPaused)
             {
                 paused = true;
                 Game1.netWorldState.Value.IsPaused = true;
             }
-            else if ((state.GetNumOtherPlayers() > 0 && paused) || (Game1.isFestival() && Game1.netWorldState.Value.IsPaused))
+            else if ((state.GetNumOtherPlayers() > 0 && paused) || (mustFinish && Game1.netWorldState.Value.IsPaused))
             {
                 paused = false;
                 Game1.netWorldState.Value.IsPaused = false;

@@ -1,5 +1,6 @@
 ﻿using DedicatedServer.Config;
 using DedicatedServer.HostAutomatorStages;
+using DedicatedServer.MessageCommands;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
@@ -15,6 +16,7 @@ namespace DedicatedServer
     {
         private WaitCondition titleMenuWaitCondition;
         private ModConfig config;
+        private ServerCommands commands;
         private bool farmStageEnabled;
         private PlayerListFile playerList;
         private readonly HashSet<long> disconnectedPlayers = new();
@@ -28,7 +30,16 @@ namespace DedicatedServer
         /// <param name="helper">Provides simplified APIs for writing mods.</param>
         public override void Entry(IModHelper helper)
         {
-            this.config = helper.ReadConfig<ModConfig>();
+            // SMAPI's ReadConfig rewrites the file. Read the old keys before any write so
+            // upgrades can preserve the permissions that were in effect on this farm.
+            var previous = helper.Data.ReadJsonFile<Dictionary<string, object>>("config.json");
+            this.config = previous == null ? new ModConfig() : helper.Data.ReadJsonFile<ModConfig>("config.json");
+            if (previous == null || PermissionMigration.Upgrade(config, previous, text => Monitor.Log(text, LogLevel.Warn)))
+            {
+                helper.WriteConfig(config);
+                Monitor.Log($"Permission groups initialised. Unassigned farmhands use {config.DefaultGroup}.", LogLevel.Info);
+            }
+            this.commands = new ServerCommands(helper, Monitor, config);
             this.playerList = new PlayerListFile(Path.Combine(Constants.GamePath, ".playerlist.json"),
                 message => Monitor.Log(message, LogLevel.Error));
             this.playerList.Write(Array.Empty<string>());
@@ -57,7 +68,7 @@ namespace DedicatedServer
             if (!this.farmStageEnabled && this.titleMenuWaitCondition.IsMet())
             {
                 this.farmStageEnabled = true; // Set the flag to true once the condition is met.
-                new StartFarmStage(this.Helper, Monitor, config).Enable();
+                new StartFarmStage(this.Helper, Monitor, config, commands).Enable();
             }
             // makes the host stamina and health infinite
             if (Context.IsWorldReady && Context.IsMainPlayer)
@@ -89,6 +100,7 @@ namespace DedicatedServer
 
         private void OnPeerDisconnected(object sender, PeerDisconnectedEventArgs e)
         {
+            commands.Forget(e.Peer.PlayerID);
             this.disconnectedPlayers.Add(e.Peer.PlayerID);
             UpdatePlayerList();
         }
@@ -111,7 +123,10 @@ namespace DedicatedServer
         protected override void Dispose(bool disposing)
         {
             if (disposing)
+            {
+                this.commands?.Detach();
                 this.playerList?.Write(Array.Empty<string>());
+            }
             base.Dispose(disposing);
         }
 
