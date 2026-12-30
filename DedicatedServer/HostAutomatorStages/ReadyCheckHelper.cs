@@ -1,5 +1,3 @@
-using StardewModdingAPI;
-using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.Locations;
 using StardewValley.Menus;
@@ -9,11 +7,8 @@ namespace DedicatedServer.HostAutomatorStages
 {
     internal static class ReadyCheckHelper
     {
-        public static void OnDayStarted(object sender, DayStartedEventArgs e)
+        public static void RunMorningChores()
         {
-            if (!Context.IsWorldReady || !Context.IsMainPlayer)
-                return;
-
             // Reading the host's mail unlocks progression events for the farmhands.
             for (int i = 0; i < 10; i++)
                 Game1.getFarm().mailbox();

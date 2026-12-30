@@ -164,7 +164,7 @@ namespace DedicatedServer.HostAutomatorStages
         {
             // Also covers the first day of a newly created farm.
             StartAutomation();
-            ReadyCheckHelper.OnDayStarted(sender, e);
+            automatedHost?.OnDayStarted();
         }
 
         private void StartAutomation()

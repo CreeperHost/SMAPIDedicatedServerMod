@@ -25,6 +25,7 @@ namespace DedicatedServer.HostAutomatorStages
                     Game1.player.sleptInTemporaryBed.Value = true;
                     // Let the game create and complete its own ready check, including
                     // the current sleep/save logic and cancellation callback.
+                    state.LogDebug($"Host joining sleep at {Game1.timeOfDay} with {state.GetNumOtherPlayers()} farmhand(s) connected.");
                     Game1.currentLocation.answerDialogueAction("Sleep_Yes", Array.Empty<string>());
                     state.Sleep();
                 }
