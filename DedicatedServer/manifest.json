@@ -1,7 +1,7 @@
 {
   "Name": "DedicatedServer",
   "Author": "CreeperHost",
-  "Version": "2.0.0",
+  "Version": "2.0.1",
   "Description": "Automatically hosts a farm and manages the host farmer for unattended multiplayer.",
   "UniqueID": "objectmanagermanager.DedicatedServer",
   "EntryDll": "DedicatedServer.dll",
